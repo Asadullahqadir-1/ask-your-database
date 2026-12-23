@@ -1,0 +1,35 @@
+# Ask Your Database
+
+Ask a SQLite database questions in plain English. It can read your data but never change it.
+
+Runs on your own computer with a free local model. No API key, no paid service.
+
+## Set up
+
+Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
+
+```
+ollama create local-ai -f Modelfile
+pip install -r requirements.txt
+```
+
+## Use it
+
+```
+python askdb.py --demo
+python askdb.py demo.db "Total sales by city"
+```
+
+## How it works
+
+1. The model sees the table definitions, not your data, and writes a query.
+2. The file is opened read-only, and SQLite itself refuses anything except reading.
+3. If the query fails, the error goes back to the model so it can correct it.
+4. The query is always shown, so you can check it. Slow queries stop after 5 seconds.
+
+## Limits
+
+- A query can run without errors and still answer the wrong question. Read the SQL.
+- SQLite only.
+- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+  has not been measured.

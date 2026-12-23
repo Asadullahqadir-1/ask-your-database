@@ -1,0 +1,45 @@
+import sqlite3
+
+import pytest
+
+import askdb
+from askdb import Query, answer, make_demo, open_safely, run_query
+
+
+@pytest.fixture
+def db(tmp_path):
+    make_demo(tmp_path / "demo.db")
+    return open_safely(tmp_path / "demo.db")
+
+
+@pytest.mark.parametrize("sql", ["DELETE FROM orders", "DROP TABLE orders", "UPDATE orders SET amount=0",
+                                 "ATTACH DATABASE 'x.db' AS x", "PRAGMA writable_schema=1",
+                                 "SELECT load_extension('x')", "SELECT 1; DROP TABLE orders"])
+def test_only_reading_is_possible(db, sql):
+    with pytest.raises((sqlite3.Error, sqlite3.Warning)):
+        run_query(db, sql)
+    assert run_query(db, "SELECT count(*) FROM orders")[1] == [(4,)]
+
+
+def test_guard_works_even_on_a_writable_connection():
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE t (a)")
+    with pytest.raises(sqlite3.DatabaseError):
+        run_query(db, "DROP TABLE t")
+
+
+def test_failed_query_is_corrected(db, monkeypatch):
+    prompts, replies = [], iter(["SELECT nope FROM orders", "SELECT max(amount) FROM orders"])
+
+    def fake(system, prompt, shape):
+        prompts.append(prompt)
+        return Query(sql=next(replies))
+    monkeypatch.setattr(askdb, "ask_json", fake)
+    assert answer(db, "Biggest order?")[2] == [(2500.0,)]
+    assert "no such column" in prompts[1]
+
+
+def test_endless_query_is_stopped(db, monkeypatch):
+    monkeypatch.setattr(askdb, "MAX_SECONDS", 0.1)
+    with pytest.raises(sqlite3.OperationalError):
+        run_query(db, "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n) SELECT count(*) FROM n")
