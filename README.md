@@ -20,6 +20,16 @@ python askdb.py --demo
 python askdb.py demo.db "Total sales by city"
 ```
 
+Or use the web page. Run this, then open http://localhost:8000:
+
+```
+python web.py demo.db
+```
+
+![The web page with a question, a table of results and the SQL query](docs/web-page.png)
+
+The page works only on your own computer. In this picture the query was written by hand, not by the model.
+
 ## How it works
 
 1. The model sees the table definitions, not your data, and writes a query.
