@@ -49,15 +49,25 @@ def embed(texts: list[str]) -> list[list[float]]:
     return [d.embedding for d in _client().embeddings.create(model=model, input=texts).data]
 
 
+def explain(error: Exception) -> str | None:
+    """The usual problems in one clear line, or None for anything unexpected."""
+    if isinstance(error, openai.APITimeoutError):
+        return "The model took too long. Try a smaller one: see Modelfile."
+    if isinstance(error, openai.APIConnectionError):
+        return "Ollama is not running. Start it and try again."
+    if isinstance(error, openai.NotFoundError):
+        return f"A model is missing. See the setup steps in README.md. ({error})"
+    if isinstance(error, (RuntimeError, ValueError, OSError)):
+        return f"Error: {error}"
+    return None
+
+
 def run_cli(main) -> None:
     """Show the usual problems as one clear line."""
     try:
         main()
-    except openai.APITimeoutError:
-        sys.exit("The model took too long. Try a smaller one: see Modelfile.")
-    except openai.APIConnectionError:
-        sys.exit("Ollama is not running. Start it and try again.")
-    except openai.NotFoundError as e:
-        sys.exit(f"A model is missing. See the setup steps in README.md. ({e})")
-    except (RuntimeError, ValueError, OSError) as e:
-        sys.exit(f"Error: {e}")
+    except Exception as e:
+        message = explain(e)
+        if message is None:
+            raise
+        sys.exit(message)
