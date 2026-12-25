@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Your Database</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#c9d3d0, #3c4a47); --accent: light-dark(#0b6b57, #6fd0b8); }
+  body { font: 1.0625rem/1.5 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 2rem 1rem; background: light-dark(#f7faf9, #141b19); color: light-dark(#16211e, #e4ecea); }
+  h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+  form { display: flex; gap: .5rem; flex-wrap: wrap; }
+  label { flex-basis: 100%; }
+  input { flex: 1 1 16rem; font: inherit; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 4px; background: light-dark(#fff, #1d2624); color: inherit; }
+  button { font: inherit; font-weight: 600; padding: .6rem 1.25rem; border: 0; border-radius: 4px; background: var(--accent); color: light-dark(#fff, #10201c); cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #message { min-height: 1.5em; margin: 1rem 0; }
+  #message.error { color: light-dark(#a3271c, #ff9d91); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; min-width: 50%; }
+  th, td { text-align: left; padding: .5rem 1rem .5rem 0; border-bottom: 1px solid var(--line); }
+  .empty { opacity: .6; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 1rem; border-left: 3px solid var(--accent); background: light-dark(#eaf1ef, #1d2624); font-size: .95rem; }
+</style>
+</head>
+<body>
+<h1>Ask your database</h1>
+<form>
+  <label for="question">Your question</label>
+  <input id="question" maxlength="2000" required autocomplete="off" placeholder="Total sales by city">
+  <button>Ask</button>
+</form>
+<p id="message" role="status"></p>
+<section id="result" hidden>
+  <div class="scroll"><table></table></div>
+  <h2>How it was worked out</h2>
+  <p>Check that this query matches what you meant.</p>
+  <pre></pre>
+</section>
+<script>
+const form = document.querySelector('form');
+const button = document.querySelector('button');
+const message = document.getElementById('message');
+const result = document.getElementById('result');
+const table = document.querySelector('table');
+
+function say(text, isError = false) {
+  message.textContent = text;
+  message.className = isError ? 'error' : '';
+}
+
+function show(answer) {
+  table.replaceChildren();
+  const heading = table.createTHead().insertRow();
+  for (const name of answer.columns) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = name;
+    heading.append(cell);
+  }
+  const body = table.createTBody();
+  for (const values of answer.rows) {
+    const row = body.insertRow();
+    for (const value of values) {
+      const cell = row.insertCell();
+      cell.textContent = value ?? 'empty';
+      if (value === null) cell.className = 'empty';
+    }
+  }
+  document.querySelector('pre').textContent = answer.sql;
+  result.hidden = false;
+  if (!answer.rows.length) say('The query found nothing.');
+  else if (answer.more) say(`Showing the first ${answer.rows.length} rows.`);
+  else say('');
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  button.disabled = true;
+  result.hidden = true;
+  say('Working on it. The first question can take a minute.');
+  try {
+    const response = await fetch('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: form.question.value })
+    });
+    const answer = await response.json();
+    if (response.ok) show(answer);
+    else say(answer.error, true);
+  } catch {
+    say('No reply. Check that web.py is still running.', true);
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
