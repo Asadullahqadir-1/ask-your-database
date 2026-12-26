@@ -72,6 +72,8 @@ def run_cli(main) -> None:
     """Show the usual problems as one clear line."""
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit("\nStopped.")
     except Exception as e:
         message = explain(e)
         if message is None:
