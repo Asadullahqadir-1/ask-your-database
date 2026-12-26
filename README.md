@@ -18,6 +18,7 @@ pip install -r requirements.txt
 ```
 python askdb.py --demo
 python askdb.py demo.db "Total sales by city"
+python askdb.py demo.db "Total sales by city" --save result.csv
 ```
 
 Or use the web page. Run this, then open http://localhost:8000:

@@ -1,5 +1,6 @@
-"""Usage: python askdb.py shop.db "Which customer spent the most?"
+"""Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
        python askdb.py --demo          creates demo.db to try"""
+import csv
 import sqlite3
 import sys
 import time
@@ -67,6 +68,15 @@ def answer(db, question: str, attempts: int = 3):
     raise RuntimeError("Could not write a working query. Try asking in another way.")
 
 
+def save(path: Path, columns: list[str], rows: list[tuple]) -> None:
+    """Never replaces a file. utf-8-sig lets Excel show Urdu and accented letters correctly."""
+    with path.open("x", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(columns)
+        # A spreadsheet would run text that starts like a formula, so a quote mark is put in front
+        writer.writerows([f"'{v}" if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v for v in row] for row in rows)
+
+
 def make_demo(path="demo.db"):
     if Path(path).exists():
         raise ValueError(f"{path} already exists.")
@@ -84,14 +94,21 @@ def main():
         make_demo()
         print('Created demo.db. Now try: python askdb.py demo.db "Total sales by city"')
         return
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)
-    sql, columns, rows = answer(open_safely(sys.argv[1]), sys.argv[2])
+    output = Path(args[3]) if len(args) == 4 else None
+    if output and output.exists():
+        raise ValueError(f"{output} already exists. Choose another name.")
+    sql, columns, rows = answer(open_safely(args[0]), args[1])
     print(f"SQL: {sql}\n\n" + " | ".join(columns))
     for row in rows:
         print(" | ".join(str(v) for v in row))
     if len(rows) == MAX_ROWS:
         print(f"(first {MAX_ROWS} rows)")
+    if output:
+        save(output, columns, rows)
+        print(f"\nSaved to {output}")
 
 
 if __name__ == "__main__":

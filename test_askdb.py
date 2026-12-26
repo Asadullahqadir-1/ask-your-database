@@ -51,3 +51,14 @@ def test_a_wrong_file_gets_a_clear_message(tmp_path):
         with pytest.raises(ValueError, match="Cannot open"):
             open_safely(tmp_path / name)
     assert not (tmp_path / "missing.db").exists()
+
+
+def test_result_can_be_saved_for_excel(tmp_path, monkeypatch):
+    make_demo(tmp_path / "demo.db")
+    output = tmp_path / "result.csv"
+    monkeypatch.setattr(askdb, "ask_json", lambda *a: Query(sql="SELECT name, '=1+1' AS note, -5 AS n, NULL AS x FROM customers LIMIT 1"))
+    monkeypatch.setattr("sys.argv", ["askdb.py", str(tmp_path / "demo.db"), "First?", "--save", str(output)])
+    askdb.main()
+    assert output.read_text(encoding="utf-8-sig") == "name,note,n,x\nAyesha,'=1+1,-5,\n"
+    with pytest.raises(ValueError, match="already exists"):
+        askdb.main()
