@@ -1,6 +1,5 @@
 """Usage: python web.py shop.db   then open http://localhost:8000"""
 import json
-import sqlite3
 import sys
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -68,12 +67,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(database: str, port: int = PORT) -> ThreadingHTTPServer:
-    try:
-        with closing(open_safely(database)) as db:
-            if not schema(db):
-                raise ValueError(f"{database} has no tables.")
-    except sqlite3.Error as e:
-        raise ValueError(f"Cannot open {database} as a SQLite database ({e}).") from None
+    with closing(open_safely(database)) as db:
+        if not schema(db):
+            raise ValueError(f"{database} has no tables.")
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.database = database
     return server

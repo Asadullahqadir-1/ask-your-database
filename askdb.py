@@ -26,8 +26,15 @@ def _guard(action, first, second, *_):
 
 def open_safely(path) -> sqlite3.Connection:
     """Two locks: the file is opened read-only, and SQLite refuses anything but SELECT."""
+    if not Path(path).is_file():
+        raise ValueError(f"Cannot open {path}. There is no file with that name.")
     db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
     db.text_factory = lambda b: b.decode("utf-8", "replace")
+    try:
+        db.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    except sqlite3.Error as e:
+        db.close()
+        raise ValueError(f"Cannot open {path} as a SQLite database ({e}).") from None
     return db
 
 

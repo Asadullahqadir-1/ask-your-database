@@ -43,3 +43,11 @@ def test_endless_query_is_stopped(db, monkeypatch):
     monkeypatch.setattr(askdb, "MAX_SECONDS", 0.1)
     with pytest.raises(sqlite3.OperationalError):
         run_query(db, "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n) SELECT count(*) FROM n")
+
+
+def test_a_wrong_file_gets_a_clear_message(tmp_path):
+    (tmp_path / "notes.db").write_text("only some text, not a database file at all")
+    for name in ("missing.db", "notes.db"):
+        with pytest.raises(ValueError, match="Cannot open"):
+            open_safely(tmp_path / name)
+    assert not (tmp_path / "missing.db").exists()
