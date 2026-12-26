@@ -1,4 +1,5 @@
 """Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
+       python askdb.py shop.db --tables       lists the tables, their columns and row counts
        python askdb.py --demo          creates demo.db to try"""
 import csv
 import sqlite3
@@ -41,6 +42,15 @@ def open_safely(path) -> sqlite3.Connection:
 
 def schema(db) -> str:
     return "\n".join(r[0] for r in db.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL"))
+
+
+def tables(db) -> list[tuple[str, list[str], int]]:
+    """Each table with its columns and number of rows. Needs no model."""
+    names = [r[0] for r in db.execute(
+        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name")]
+    quote = lambda name: '"' + name.replace('"', '""') + '"'
+    return [(name, [c[1] for c in db.execute(f"PRAGMA table_info({quote(name)})")],
+             db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0]) for name in names]
 
 
 def run_query(db, sql: str) -> tuple[list[str], list[tuple]]:
@@ -97,6 +107,10 @@ def main():
     args = sys.argv[1:]
     if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)
+    if args[1:] == ["--tables"]:
+        for name, columns, rows in tables(open_safely(args[0])):
+            print(f"{name} ({rows:,} rows): {', '.join(columns)}")
+        return
     output = Path(args[3]) if len(args) == 4 else None
     if output and output.exists():
         raise ValueError(f"{output} already exists. Choose another name.")

@@ -62,3 +62,16 @@ def test_result_can_be_saved_for_excel(tmp_path, monkeypatch):
     assert output.read_text(encoding="utf-8-sig") == "name,note,n,x\nAyesha,'=1+1,-5,\n"
     with pytest.raises(ValueError, match="already exists"):
         askdb.main()
+
+
+def test_tables_are_listed_without_the_model(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "shop.db"
+    make_demo(path)
+    with sqlite3.connect(path) as db:
+        db.execute('CREATE TABLE "odd ""name" (id INTEGER PRIMARY KEY AUTOINCREMENT, x)')
+    assert askdb.tables(open_safely(path)) == [
+        ("customers", ["id", "name", "city"], 3), ('odd "name', ["id", "x"], 0), ("orders", ["id", "customer_id", "amount", "day"], 4)]
+    monkeypatch.setattr(askdb, "ask_json", lambda *a: pytest.fail("the model should not be called"))
+    monkeypatch.setattr("sys.argv", ["askdb.py", str(path), "--tables"])
+    askdb.main()
+    assert "customers (3 rows): id, name, city" in capsys.readouterr().out
