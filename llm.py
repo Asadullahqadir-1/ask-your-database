@@ -57,6 +57,12 @@ def explain(error: Exception) -> str | None:
         return "Ollama is not running. Start it and try again."
     if isinstance(error, openai.NotFoundError):
         return f"A model is missing. See the setup steps in README.md. ({error})"
+    if isinstance(error, FileNotFoundError):
+        return f"Error: {error.filename or error} was not found. Check the name and the folder."
+    if isinstance(error, PermissionError):
+        return f"Error: {error.filename or error} cannot be opened. If another program such as Excel has it open, close it there first."
+    if isinstance(error, UnicodeDecodeError):
+        return "Error: that file is not saved as UTF-8 text. In Notepad, choose Save As, then Encoding: UTF-8."
     if isinstance(error, (RuntimeError, ValueError, OSError)):
         return f"Error: {error}"
     return None
