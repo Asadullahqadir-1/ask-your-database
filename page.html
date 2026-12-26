@@ -38,6 +38,7 @@
   <h2>How it was worked out</h2>
   <p>Check that this query matches what you meant.</p>
   <pre></pre>
+  <button type="button" id="copy">Copy query</button>
 </section>
 <script>
 const form = document.querySelector('form');
@@ -59,6 +60,17 @@ function csvCell(value) {
   if (/^[=+\-@]/.test(text) && !/^[+-]?[\d.]+$/.test(text)) text = "'" + text;
   return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
 }
+
+const copy = document.getElementById('copy');
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(latest.sql);
+    copy.textContent = 'Copied';
+  } catch {
+    copy.textContent = 'Could not copy';
+  }
+  setTimeout(() => { copy.textContent = 'Copy query'; }, 2000);
+});
 
 download.addEventListener('click', () => {
   const lines = [latest.columns, ...latest.rows].map(row => row.map(csvCell).join(','));
