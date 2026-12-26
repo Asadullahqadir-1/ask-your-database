@@ -20,6 +20,7 @@
   table { border-collapse: collapse; min-width: 50%; }
   th, td { text-align: left; padding: .5rem 1rem .5rem 0; border-bottom: 1px solid var(--line); }
   .empty { opacity: .6; }
+  .scroll + button { margin-top: 1rem; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 1rem; border-left: 3px solid var(--accent); background: light-dark(#eaf1ef, #1d2624); font-size: .95rem; }
 </style>
 </head>
@@ -33,13 +34,16 @@
 <p id="message" role="status"></p>
 <section id="result" hidden>
   <div class="scroll"><table></table></div>
+  <button type="button" id="download">Download as CSV</button>
   <h2>How it was worked out</h2>
   <p>Check that this query matches what you meant.</p>
   <pre></pre>
 </section>
 <script>
 const form = document.querySelector('form');
-const button = document.querySelector('button');
+const button = document.querySelector('form button');
+const download = document.getElementById('download');
+let latest = null;
 const message = document.getElementById('message');
 const result = document.getElementById('result');
 const table = document.querySelector('table');
@@ -49,7 +53,26 @@ function say(text, isError = false) {
   message.className = isError ? 'error' : '';
 }
 
+// Text that starts like a formula gets a quote mark, so that a spreadsheet does not run it
+function csvCell(value) {
+  let text = value ?? '';
+  if (/^[=+\-@]/.test(text) && !/^[+-]?[\d.]+$/.test(text)) text = "'" + text;
+  return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+}
+
+download.addEventListener('click', () => {
+  const lines = [latest.columns, ...latest.rows].map(row => row.map(csvCell).join(','));
+  const link = document.createElement('a');
+  // The mark at the start tells Excel that this is UTF-8
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+  link.download = 'result.csv';
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+
 function show(answer) {
+  latest = answer;
+  download.hidden = !answer.rows.length;
   table.replaceChildren();
   const heading = table.createTHead().insertRow();
   for (const name of answer.columns) {
