@@ -75,3 +75,16 @@ def test_tables_are_listed_without_the_model(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["askdb.py", str(path), "--tables"])
     askdb.main()
     assert "customers (3 rows): id, name, city" in capsys.readouterr().out
+
+
+def test_your_own_query_runs_without_the_model(tmp_path, monkeypatch, capsys):
+    path = str(tmp_path / "shop.db")
+    make_demo(path)
+    monkeypatch.setattr(askdb, "ask_json", lambda *a: pytest.fail("the model should not be called"))
+    monkeypatch.setattr("sys.argv", ["askdb.py", path, "--sql", "SELECT name FROM customers ORDER BY id LIMIT 1", "--save", str(tmp_path / "r.csv")])
+    askdb.main()
+    assert "name\nAyesha" in capsys.readouterr().out and (tmp_path / "r.csv").exists()
+    for bad in ("DELETE FROM customers", "SELECT nothing"):
+        monkeypatch.setattr("sys.argv", ["askdb.py", path, "--sql", bad])
+        with pytest.raises(ValueError, match="did not work"):
+            askdb.main()

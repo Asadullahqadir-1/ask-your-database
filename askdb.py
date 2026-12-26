@@ -1,5 +1,6 @@
 """Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
        python askdb.py shop.db --tables       lists the tables, their columns and row counts
+       python askdb.py shop.db --sql "SELECT ..."   runs your own query, with the same safety limits
        python askdb.py --demo          creates demo.db to try"""
 import csv
 import sqlite3
@@ -105,6 +106,9 @@ def main():
         print('Created demo.db. Now try: python askdb.py demo.db "Total sales by city"')
         return
     args = sys.argv[1:]
+    own_sql = len(args) in (3, 5) and args[1] == "--sql"
+    if own_sql:
+        args.pop(1)
     if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)
     if args[1:] == ["--tables"]:
@@ -114,7 +118,14 @@ def main():
     output = Path(args[3]) if len(args) == 4 else None
     if output and output.exists():
         raise ValueError(f"{output} already exists. Choose another name.")
-    sql, columns, rows = answer(open_safely(args[0]), args[1])
+    db = open_safely(args[0])
+    if own_sql:
+        try:
+            sql, columns, rows = args[1], *run_query(db, args[1])
+        except sqlite3.Error as e:
+            raise ValueError(f"That query did not work: {e}. Only SELECT queries are allowed.") from None
+    else:
+        sql, columns, rows = answer(db, args[1])
     print(f"SQL: {sql}\n\n" + " | ".join(columns))
     for row in rows:
         print(" | ".join(str(v) for v in row))
