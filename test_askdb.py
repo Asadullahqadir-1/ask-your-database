@@ -88,3 +88,17 @@ def test_your_own_query_runs_without_the_model(tmp_path, monkeypatch, capsys):
         monkeypatch.setattr("sys.argv", ["askdb.py", path, "--sql", bad])
         with pytest.raises(ValueError, match="did not work"):
             askdb.main()
+
+
+def test_a_csv_file_works_like_a_database(tmp_path):
+    path = tmp_path / "my sales.csv"
+    path.write_text("City;Total amount;Phone;City\nLahore;1200;0300;x\nSwat;90.5;;y\n\nMultan;\n", encoding="utf-8-sig")
+    db = open_safely(path)
+    assert askdb.tables(db) == [("my_sales", ["City", "Total_amount", "Phone", "City_4"], 3)]
+    assert run_query(db, "SELECT City, Total_amount FROM my_sales ORDER BY Total_amount DESC LIMIT 1")[1] == [("Lahore", 1200)]
+    assert run_query(db, "SELECT Phone FROM my_sales")[1] == [("0300",), (None,), (None,)]
+    with pytest.raises(sqlite3.DatabaseError):
+        run_query(db, "DELETE FROM my_sales")
+    path.write_text("a,b\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no rows"):
+        open_safely(path)

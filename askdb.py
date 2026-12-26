@@ -1,8 +1,10 @@
 """Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
+       python askdb.py sales.csv "Total amount by city?"        a CSV file works too
        python askdb.py shop.db --tables       lists the tables, their columns and row counts
        python askdb.py shop.db --sql "SELECT ..."   runs your own query, with the same safety limits
        python askdb.py --demo          creates demo.db to try"""
 import csv
+import re
 import sqlite3
 import sys
 import time
@@ -27,10 +29,36 @@ def _guard(action, first, second, *_):
     return sqlite3.SQLITE_OK if action in ALLOWED else sqlite3.SQLITE_DENY
 
 
+def open_csv(path: Path) -> sqlite3.Connection:
+    """Copy a CSV file into a temporary database in memory, as one table named after the file."""
+    with path.open(newline="", encoding="utf-8-sig") as file:
+        heading = file.readline()
+        file.seek(0)
+        rows = [row for row in csv.reader(file, delimiter=max(",;\t|", key=heading.count)) if any(row)]
+    if len(rows) < 2:
+        raise ValueError(f"{path} has no rows.")
+    titles, names = rows[0], []
+    for number, title in enumerate(titles, 1):
+        name = "_".join(title.split()) or f"column_{number}"
+        names.append(f"{name}_{number}" if name.lower() in (n.lower() for n in names) else name)
+    quote = lambda name: '"' + name.replace('"', '""') + '"'
+    records = [[cell.strip() or None for cell in (row + [""] * len(names))[:len(names)]] for row in rows[1:]]
+    # A column counts as numbers only if every value is one. A leading 0, as in a phone number, must not be lost.
+    plain = re.compile(r"-?(0|[1-9]\d{0,14})(\.\d+)?")
+    kinds = ["NUMERIC" if any(column) and all(plain.fullmatch(cell) for cell in column if cell) else "TEXT" for column in zip(*records)]
+    db, table = sqlite3.connect(":memory:"), quote("_".join(re.findall(r"\w+", path.stem)) or "data")
+    db.execute(f"CREATE TABLE {table} ({', '.join(f'{quote(n)} {k}' for n, k in zip(names, kinds))})")
+    db.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(names))})", records)
+    db.commit()
+    return db
+
+
 def open_safely(path) -> sqlite3.Connection:
     """Two locks: the file is opened read-only, and SQLite refuses anything but SELECT."""
     if not Path(path).is_file():
         raise ValueError(f"Cannot open {path}. There is no file with that name.")
+    if Path(path).suffix.lower() == ".csv":
+        return open_csv(Path(path))
     db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
     db.text_factory = lambda b: b.decode("utf-8", "replace")
     try:
