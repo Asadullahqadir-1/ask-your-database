@@ -19,8 +19,16 @@ def settings() -> tuple[str, str]:
     return url, model
 
 
+def timeout() -> float:
+    """How many seconds to wait for a reply. A computer without a graphics card can need more than 5 minutes."""
+    text = os.getenv("OLLAMA_TIMEOUT") or "300"
+    if not text.isdecimal() or int(text) < 1:
+        raise RuntimeError("OLLAMA_TIMEOUT must be a whole number of seconds, such as 600.")
+    return float(text)
+
+
 def _client() -> openai.OpenAI:
-    return openai.OpenAI(api_key="ollama", base_url=settings()[0], timeout=300, max_retries=1)
+    return openai.OpenAI(api_key="ollama", base_url=settings()[0], timeout=timeout(), max_retries=1)
 
 
 def ask(system: str, user, **options) -> str:
@@ -52,7 +60,7 @@ def embed(texts: list[str]) -> list[list[float]]:
 def explain(error: Exception) -> str | None:
     """The usual problems in one clear line, or None for anything unexpected."""
     if isinstance(error, openai.APITimeoutError):
-        return "The model took too long. Try a smaller one: see Modelfile."
+        return "The model took too long. Try a smaller one (see Modelfile), or wait longer by setting OLLAMA_TIMEOUT to 900."
     if isinstance(error, openai.APIConnectionError):
         return "Ollama is not running. Start it and try again."
     if isinstance(error, openai.NotFoundError):
