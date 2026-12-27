@@ -115,3 +115,10 @@ def test_the_number_of_rows_and_the_time_are_shown(tmp_path, monkeypatch, capsys
         monkeypatch.setattr("sys.argv", ["askdb.py", str(tmp_path / "demo.db"), "--sql", sql])
         askdb.main()
         assert shown in capsys.readouterr().out
+
+
+def test_sample_shows_the_first_rows(db):
+    columns, rows = askdb.sample(db, "ORDERS", 2)
+    assert columns == ["id", "customer_id", "amount", "day"] and [r[0] for r in rows] == [1, 2]
+    with pytest.raises(ValueError, match="no table called x.*customers, orders"):
+        askdb.sample(db, "x")

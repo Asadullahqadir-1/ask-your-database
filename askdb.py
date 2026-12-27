@@ -1,6 +1,7 @@
 """Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
        python askdb.py sales.csv "Total amount by city?"        a .csv or .tsv file works too
        python askdb.py shop.db --tables       lists the tables, their columns and row counts
+       python askdb.py shop.db --sample orders      shows the first 5 rows of a table
        python askdb.py shop.db --sql "SELECT ..."   runs your own query, with the same safety limits
        python askdb.py --demo          creates demo.db to try"""
 import csv
@@ -82,6 +83,15 @@ def tables(db) -> list[tuple[str, list[str], int]]:
              db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0]) for name in names]
 
 
+def sample(db, table: str, most: int = 5) -> tuple[list[str], list[tuple]]:
+    """The first rows of one table, so you know what to ask about. Capital letters make no difference."""
+    names = {name.lower(): name for name, *_ in tables(db)}
+    if table.lower() not in names:
+        raise ValueError(f"There is no table called {table}. Tables: {', '.join(names.values()) or 'none'}")
+    name = names[table.lower()].replace('"', '""')
+    return run_query(db, f'SELECT * FROM "{name}" LIMIT {most}')
+
+
 def run_query(db, sql: str) -> tuple[list[str], list[tuple]]:
     deadline = time.monotonic() + MAX_SECONDS
     db.set_authorizer(_guard)
@@ -134,6 +144,11 @@ def main():
         print('Created demo.db. Now try: python askdb.py demo.db "Total sales by city"')
         return
     args = sys.argv[1:]
+    if len(args) == 3 and args[1] == "--sample":
+        columns, rows = sample(open_safely(args[0]), args[2])
+        for row in [columns, *rows]:
+            print(" | ".join(map(str, row)))
+        return
     own_sql = len(args) in (3, 5) and args[1] == "--sql"
     if own_sql:
         args.pop(1)
