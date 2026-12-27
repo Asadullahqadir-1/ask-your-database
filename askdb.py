@@ -146,6 +146,7 @@ def main():
     output = Path(args[3]) if len(args) == 4 else None
     if output and output.exists():
         raise ValueError(f"{output} already exists. Choose another name.")
+    started = time.monotonic()
     db = open_safely(args[0])
     if own_sql:
         try:
@@ -157,8 +158,8 @@ def main():
     print(f"SQL: {sql}\n\n" + " | ".join(columns))
     for row in rows:
         print(" | ".join(str(v) for v in row))
-    if len(rows) == MAX_ROWS:
-        print(f"(first {MAX_ROWS} rows)")
+    took = f"{time.monotonic() - started:.2f} seconds"
+    print(f"({'first ' if len(rows) == MAX_ROWS else ''}{len(rows)} row{'' if len(rows) == 1 else 's'}, {took})")
     if output:
         save(output, columns, rows)
         print(f"\nSaved to {output}")

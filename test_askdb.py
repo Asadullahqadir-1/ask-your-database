@@ -107,3 +107,11 @@ def test_a_csv_file_works_like_a_database(tmp_path):
 def test_a_tsv_file_works_like_a_csv_file(tmp_path):
     (tmp_path / "stock.TSV").write_text("item\tcount\nPen\t12\n", encoding="utf-8")
     assert run_query(open_safely(tmp_path / "stock.TSV"), "SELECT * FROM stock") == (["item", "count"], [("Pen", 12)])
+
+
+def test_the_number_of_rows_and_the_time_are_shown(tmp_path, monkeypatch, capsys):
+    make_demo(tmp_path / "demo.db")
+    for sql, shown in (("SELECT * FROM customers", "(3 rows, "), ("SELECT 1", "(1 row, "), ("SELECT 1 WHERE 0", "(0 rows, ")):
+        monkeypatch.setattr("sys.argv", ["askdb.py", str(tmp_path / "demo.db"), "--sql", sql])
+        askdb.main()
+        assert shown in capsys.readouterr().out
