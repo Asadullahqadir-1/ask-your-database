@@ -16,6 +16,9 @@
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   #message { min-height: 1.5em; margin: 1rem 0; }
   #message.error { color: light-dark(#a3271c, #ff9d91); }
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; }
+  details li { overflow-wrap: anywhere; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; min-width: 50%; }
   th, td { text-align: left; padding: .5rem 1rem .5rem 0; border-bottom: 1px solid var(--line); }
@@ -31,6 +34,10 @@
   <input id="question" maxlength="2000" required autocomplete="off" placeholder="Total sales by city">
   <button>Ask</button>
 </form>
+<details id="tables" hidden>
+  <summary>What can I ask about?</summary>
+  <ul></ul>
+</details>
 <p id="message" role="status"></p>
 <section id="result" hidden>
   <div class="scroll"><table></table></div>
@@ -108,6 +115,19 @@ function show(answer) {
   else if (answer.more) say(`Showing the first ${answer.rows.length} rows.`);
   else say('');
 }
+
+// The page still works without this list, so a failure is not shown
+fetch('/tables').then(reply => reply.json()).then(tables => {
+  const list = document.querySelector('#tables ul');
+  for (const table of tables) {
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = table.name;
+    item.append(name, ` (${table.rows.toLocaleString()} rows): ${table.columns.join(', ')}`);
+    list.append(item);
+  }
+  document.getElementById('tables').hidden = !tables.length;
+}).catch(() => {});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();

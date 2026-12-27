@@ -33,6 +33,7 @@ python web.py demo.db
 
 ![The web page with a question, a table of results and the SQL query](docs/web-page.png)
 
+Open "What can I ask about?" on the page to see the tables and their columns.
 The page works only on your own computer. In this picture the query was written by hand, not by the model.
 
 ## How it works

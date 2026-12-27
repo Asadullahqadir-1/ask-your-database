@@ -72,3 +72,8 @@ def test_the_page_can_ask_for_the_tables(server):
     status, data = send(server, "GET", "/tables", Host="localhost")
     assert status == 200 and json.loads(data)[0] == {"name": "customers", "columns": ["id", "name", "city"], "rows": 3}
     assert send(server, "GET", "/tables", Host="evil.example")[0] == 403
+
+
+def test_the_page_builds_the_table_list_as_plain_text(server):
+    page = send(server, "GET", "/", Host="localhost")[1].decode()
+    assert "fetch('/tables')" in page and "innerHTML" not in page  # names from a database must never run as code
