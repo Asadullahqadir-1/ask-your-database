@@ -5,7 +5,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from askdb import MAX_ROWS, answer, open_safely, schema
+from askdb import MAX_ROWS, answer, open_safely, schema, tables
 from llm import explain, run_cli
 
 PORT = 8000
@@ -17,6 +17,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.from_this_computer():
             return
+        if self.path == "/tables":
+            with closing(open_safely(self.server.database)) as db:
+                return self.reply(200, [{"name": n, "columns": c, "rows": r} for n, c, r in tables(db)])
         if self.path != "/":
             return self.reply(404, {"error": "Not found."})
         self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")

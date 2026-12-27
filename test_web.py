@@ -66,3 +66,9 @@ def test_wrong_file_is_refused(tmp_path):
     for name in ("notes.db", "missing.db"):
         with pytest.raises(ValueError, match="Cannot open"):
             web.make_server(str(tmp_path / name), port=0)
+
+
+def test_the_page_can_ask_for_the_tables(server):
+    status, data = send(server, "GET", "/tables", Host="localhost")
+    assert status == 200 and json.loads(data)[0] == {"name": "customers", "columns": ["id", "name", "city"], "rows": 3}
+    assert send(server, "GET", "/tables", Host="evil.example")[0] == 403
