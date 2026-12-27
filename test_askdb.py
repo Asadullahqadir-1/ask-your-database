@@ -102,3 +102,8 @@ def test_a_csv_file_works_like_a_database(tmp_path):
     path.write_text("a,b\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no rows"):
         open_safely(path)
+
+
+def test_a_tsv_file_works_like_a_csv_file(tmp_path):
+    (tmp_path / "stock.TSV").write_text("item\tcount\nPen\t12\n", encoding="utf-8")
+    assert run_query(open_safely(tmp_path / "stock.TSV"), "SELECT * FROM stock") == (["item", "count"], [("Pen", 12)])

@@ -18,7 +18,7 @@ pip install -r requirements.txt
 ```
 python askdb.py --demo
 python askdb.py demo.db --tables
-python askdb.py sales.csv "Total amount by city"      # a CSV file works too
+python askdb.py sales.csv "Total amount by city"      # a .csv or .tsv file works too
 python askdb.py demo.db --sql "SELECT * FROM customers"
 python askdb.py demo.db "Total sales by city"
 python askdb.py demo.db "Total sales by city" --save result.csv

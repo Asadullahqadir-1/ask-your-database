@@ -1,5 +1,5 @@
 """Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
-       python askdb.py sales.csv "Total amount by city?"        a CSV file works too
+       python askdb.py sales.csv "Total amount by city?"        a .csv or .tsv file works too
        python askdb.py shop.db --tables       lists the tables, their columns and row counts
        python askdb.py shop.db --sql "SELECT ..."   runs your own query, with the same safety limits
        python askdb.py --demo          creates demo.db to try"""
@@ -57,7 +57,7 @@ def open_safely(path) -> sqlite3.Connection:
     """Two locks: the file is opened read-only, and SQLite refuses anything but SELECT."""
     if not Path(path).is_file():
         raise ValueError(f"Cannot open {path}. There is no file with that name.")
-    if Path(path).suffix.lower() == ".csv":
+    if Path(path).suffix.lower() in (".csv", ".tsv"):
         return open_csv(Path(path))
     db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
     db.text_factory = lambda b: b.decode("utf-8", "replace")
