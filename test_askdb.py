@@ -122,3 +122,12 @@ def test_sample_shows_the_first_rows(db):
     assert columns == ["id", "customer_id", "amount", "day"] and [r[0] for r in rows] == [1, 2]
     with pytest.raises(ValueError, match="no table called x.*customers, orders"):
         askdb.sample(db, "x")
+
+
+def test_results_can_be_saved_as_json(tmp_path):
+    import json
+    askdb.save(tmp_path / "r.json", ["city", "total"], [("Lahore", 4000.0), ("لاہور", None)])
+    assert json.loads((tmp_path / "r.json").read_text(encoding="utf-8")) == [
+        {"city": "Lahore", "total": 4000.0}, {"city": "لاہور", "total": None}]
+    with pytest.raises(FileExistsError):
+        askdb.save(tmp_path / "r.json", ["a"], [])

@@ -5,6 +5,7 @@
        python askdb.py shop.db --sql "SELECT ..."   runs your own query, with the same safety limits
        python askdb.py --demo          creates demo.db to try"""
 import csv
+import json
 import re
 import sqlite3
 import sys
@@ -119,6 +120,10 @@ def answer(db, question: str, attempts: int = 3):
 
 def save(path: Path, columns: list[str], rows: list[tuple]) -> None:
     """Never replaces a file. utf-8-sig lets Excel show Urdu and accented letters correctly."""
+    if path.suffix.lower() == ".json":
+        with path.open("x", encoding="utf-8") as file:
+            json.dump([dict(zip(columns, row)) for row in rows], file, indent=2, ensure_ascii=False, default=str)
+        return
     with path.open("x", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(columns)
