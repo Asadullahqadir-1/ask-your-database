@@ -131,3 +131,11 @@ def test_results_can_be_saved_as_json(tmp_path):
         {"city": "Lahore", "total": 4000.0}, {"city": "لاہور", "total": None}]
     with pytest.raises(FileExistsError):
         askdb.save(tmp_path / "r.json", ["a"], [])
+
+
+def test_chart():
+    import askdb
+    assert askdb.chart([("Lahore", 4000), ("Karachi", 1000)], width=4) == ["Lahore   \u2588\u2588\u2588\u2588 4,000", "Karachi  \u2588 1,000"]
+    for wrong in ([], [("a", "b")], [("a", 1, 2)], [("a", -1)]):
+        with pytest.raises(ValueError, match="--chart"):
+            askdb.chart(wrong)

@@ -1,4 +1,4 @@
-"""Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv]
+"""Usage: python askdb.py shop.db "Which customer spent the most?" [--save result.csv] [--chart]
        python askdb.py sales.csv "Total amount by city?"        a .csv or .tsv file works too
        python askdb.py shop.db --tables       lists the tables, their columns and row counts
        python askdb.py shop.db --sample orders      shows the first 5 rows of a table
@@ -131,6 +131,15 @@ def save(path: Path, columns: list[str], rows: list[tuple]) -> None:
         writer.writerows([f"'{v}" if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v for v in row] for row in rows)
 
 
+def chart(rows: list[tuple], width: int = 30) -> list[str]:
+    """Bars for results with a name and a number in each row, such as sales by city."""
+    number = lambda v: isinstance(v, (int, float)) and v >= 0
+    if not rows or any(len(row) != 2 or not number(row[1]) for row in rows):
+        raise ValueError("--chart needs rows with a name and a number that is not negative.")
+    longest, highest = max(len(str(name)) for name, _ in rows), max(value for _, value in rows) or 1
+    return [f"{str(name):<{longest}}  {'\u2588' * round(width * value / highest)} {value:,}" for name, value in rows]
+
+
 def make_demo(path="demo.db"):
     if Path(path).exists():
         raise ValueError(f"{path} already exists.")
@@ -148,7 +157,7 @@ def main():
         make_demo()
         print('Created demo.db. Now try: python askdb.py demo.db "Total sales by city"')
         return
-    args = sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--chart"]
     if len(args) == 3 and args[1] == "--sample":
         columns, rows = sample(open_safely(args[0]), args[2])
         for row in [columns, *rows]:
@@ -180,6 +189,8 @@ def main():
         print(" | ".join(str(v) for v in row))
     took = f"{time.monotonic() - started:.2f} seconds"
     print(f"({'first ' if len(rows) == MAX_ROWS else ''}{len(rows)} row{'' if len(rows) == 1 else 's'}, {took})")
+    if "--chart" in sys.argv:
+        print("\n" + "\n".join(chart(rows)))
     if output:
         save(output, columns, rows)
         print(f"\nSaved to {output}")
