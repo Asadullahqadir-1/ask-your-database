@@ -139,3 +139,14 @@ def test_chart():
     for wrong in ([], [("a", "b")], [("a", 1, 2)], [("a", -1)]):
         with pytest.raises(ValueError, match="--chart"):
             askdb.chart(wrong)
+
+
+@pytest.mark.parametrize("count, more", [(50, False), (51, True)])
+def test_missing_rows_are_mentioned_only_if_there_are_any(tmp_path, monkeypatch, capsys, count, more):
+    import askdb
+    (tmp_path / "n.csv").write_text("n\n" + "\n".join(map(str, range(count))), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["askdb.py", str(tmp_path / "n.csv"), "--sql", "SELECT * FROM n", "--save", str(tmp_path / "o.csv")])
+    askdb.main()
+    out = capsys.readouterr().out
+    assert ("(first 50 rows" in out) == more and ("It has only the first 50 rows" in out) == more
+    assert len((tmp_path / "o.csv").read_text(encoding="utf-8-sig").splitlines()) == 51

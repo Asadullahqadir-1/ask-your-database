@@ -45,8 +45,8 @@ class Handler(BaseHTTPRequestHandler):
             if message is None:
                 raise
             return self.reply(502, {"error": message})
-        shown = [[v if v is None else str(v) for v in row] for row in rows]
-        self.reply(200, {"sql": sql, "columns": columns, "rows": shown, "more": len(rows) == MAX_ROWS})
+        shown = [[v if v is None else str(v) for v in row] for row in rows[:MAX_ROWS]]
+        self.reply(200, {"sql": sql, "columns": columns, "rows": shown, "more": len(rows) > MAX_ROWS})
 
     def from_this_computer(self) -> bool:
         """Refuse a website that points its own address at this computer to read the replies."""

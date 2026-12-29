@@ -99,7 +99,7 @@ def run_query(db, sql: str) -> tuple[list[str], list[tuple]]:
     db.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     try:
         cursor = db.execute(sql)
-        return [c[0] for c in cursor.description or []], cursor.fetchmany(MAX_ROWS)
+        return [c[0] for c in cursor.description or []], cursor.fetchmany(MAX_ROWS + 1)  # one more shows that there are more
     finally:
         db.set_progress_handler(None, 0)
         db.set_authorizer(None)
@@ -184,16 +184,17 @@ def main():
             raise ValueError(f"That query did not work: {e}. Only SELECT queries are allowed.") from None
     else:
         sql, columns, rows = answer(db, args[1])
+    more, rows = len(rows) > MAX_ROWS, rows[:MAX_ROWS]
     print(f"SQL: {sql}\n\n" + " | ".join(columns))
     for row in rows:
         print(" | ".join(str(v) for v in row))
     took = f"{time.monotonic() - started:.2f} seconds"
-    print(f"({'first ' if len(rows) == MAX_ROWS else ''}{len(rows)} row{'' if len(rows) == 1 else 's'}, {took})")
+    print(f"({'first ' if more else ''}{len(rows)} row{'' if len(rows) == 1 else 's'}, {took})")
     if "--chart" in sys.argv:
         print("\n" + "\n".join(chart(rows)))
     if output:
         save(output, columns, rows)
-        print(f"\nSaved to {output}")
+        print(f"\nSaved to {output}" + (f". It has only the first {MAX_ROWS} rows." if more else ""))
 
 
 if __name__ == "__main__":
